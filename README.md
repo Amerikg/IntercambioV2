@@ -67,8 +67,10 @@ propietarios. No hay fecha límite ni restricciones por familia.
 
 1. Crea **otro repositorio**, distinto del original, con estos archivos.
 2. En Vercel importa ese nuevo repositorio. Usa el preset **Other**, raíz del
-   proyecto, comando de build `npm run build` y directorio de salida `dist`.
-   Incluye `supabase-config.js` con los valores públicos en el repositorio nuevo.
+   proyecto y comando de build `npm run build`. `vercel.json` establece `dist`
+   como directorio de salida; si en Project Settings hay una configuración que
+   lo sobrescribe, cámbiala también a `dist`. Incluye `supabase-config.js` con
+   los valores públicos en el repositorio nuevo.
 3. En Supabase, agrega el dominio de la nueva web a **Authentication → URL
    Configuration → Redirect URLs**, conservando los dominios existentes. Cambiar
    la Site URL, plantillas, proveedores o configuración de Auth afecta ambas

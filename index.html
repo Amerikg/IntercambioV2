@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Organiza el intercambio familiar, confirma asistencia y comparte ideas de regalos."
+    />
+    <title>Intercambio familiar navideño</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <div class="hero-lights" aria-hidden="true"></div>
+      <header class="hero">
+        <p class="eyebrow"><span aria-hidden="true">🎄</span> Navidad</p>
+        <h1>Intercambio <span>Navideño</span></h1>
+        <p class="intro">
+          Confirma si asistes, anota qué te gustaría recibir y consulta a quién te toca regalarle.
+        </p>
+      </header>
+
+      <div id="configWarning" class="notice notice-error" role="alert" hidden>
+        Falta configurar Supabase. Sigue los pasos de configuración del README para conectar la aplicación.
+      </div>
+
+      <section id="authPanel" class="card narrow-card" aria-labelledby="authTitle" hidden>
+        <div class="section-heading">
+          <span class="step">01</span>
+          <div>
+            <h2 id="authTitle">Bienvenida o bienvenido</h2>
+            <p>Entra con tu correo para solicitar tu nombre.</p>
+          </div>
+        </div>
+        <form id="authForm" class="stack-form">
+          <label class="field-label" for="emailInput">Correo electrónico</label>
+          <input id="emailInput" name="email" type="email" autocomplete="email" required />
+          <button id="authSubmitButton" class="button button-primary" type="submit">Enviarme un código</button>
+        </form>
+        <form id="codeForm" class="stack-form" hidden>
+          <label class="field-label" for="codeInput">Código de verificación</label>
+          <input id="codeInput" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required />
+          <button class="button button-primary" type="submit">Entrar</button>
+          <button id="changeEmailButton" class="text-button" type="button">Cambiar correo</button>
+        </form>
+        <p id="authMessage" class="message" aria-live="polite"></p>
+      </section>
+
+      <section id="appPanel" hidden>
+        <div class="account-bar">
+          <span id="accountEmail"></span>
+          <button id="signOutButton" class="text-button" type="button">Cerrar sesión</button>
+        </div>
+
+        <nav class="tabs" aria-label="Secciones del intercambio">
+          <button class="tab-button is-active" type="button" data-view="homeView">Inicio</button>
+          <button class="tab-button" type="button" data-view="drawView">Sorteo</button>
+          <button class="tab-button" type="button" data-view="wishlistView">Tablero de regalos</button>
+          <button id="adminTab" class="tab-button" type="button" data-view="adminView" hidden>
+            Administración
+          </button>
+        </nav>
+
+        <section id="homeView" class="view">
+          <div class="card welcome-card">
+            <p class="eyebrow">Navidad</p>
+            <h2>Intercambio navideño</h2>
+            <p id="welcomeMessage" class="body-copy"></p>
+            <div class="home-actions">
+              <button class="button button-primary" type="button" data-go="drawView">
+                Ir al sorteo
+              </button>
+              <button class="button button-dark" type="button" data-go="wishlistView">
+                Ver tablero de regalos
+              </button>
+            </div>
+          </div>
+
+          <div id="unlinkedPanel" class="card" hidden>
+            <h2>Solicita tu nombre</h2>
+            <p>Elige tu nombre. Una administradora revisará tu solicitud antes de vincular tu correo.</p>
+            <form id="registrationForm" class="stack-form">
+              <label class="field-label" for="registrationName">Mi nombre</label>
+              <select id="registrationName" required></select>
+              <button class="button button-primary" type="submit">Solicitar vinculación</button>
+            </form>
+            <p id="registrationMessage" class="message" aria-live="polite"></p>
+            <button id="refreshRegistrationButton" class="text-button" type="button">Actualizar estado</button>
+          </div>
+
+          <section id="rosterCard" class="card" aria-labelledby="rosterTitle">
+            <h2 id="rosterTitle">¿Quiénes participan?</h2>
+            <ul id="rosterList" class="roster-list"></ul>
+            <p id="rosterMessage" class="message" aria-live="polite"></p>
+          </section>
+
+        </section>
+
+        <section id="drawView" class="view" hidden>
+          <div class="card">
+            <div class="section-heading">
+              <span class="step">02</span>
+              <div>
+                <h2>Tu lugar en el intercambio</h2>
+                <p id="drawStatus" class="body-copy"></p>
+              </div>
+            </div>
+
+            <div id="participantPanel" hidden>
+              <p class="participant-identity">Participas como <strong id="myName"></strong></p>
+              <p id="attendanceStatus" class="notice"></p>
+              <div id="assignmentCard" class="result" hidden>
+                <button id="revealButton" class="button button-primary reveal-button" type="button">
+                  🎁 Obtener mi nombre
+                </button>
+                <div id="revealStage" class="reveal-stage" aria-live="polite" hidden>
+                  <span class="result-label" id="revealLabel">Sorteando…</span>
+                  <strong id="recipientName" class="reveal-name"></strong>
+                  <div id="confetti" class="confetti" aria-hidden="true"></div>
+                </div>
+                <p id="revealHint" class="privacy-hint" hidden>No compartas este resultado. Puedes volver a verlo cuando quieras.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="wishlistView" class="view" hidden>
+          <div class="card">
+            <div class="section-heading">
+              <span class="step">03</span>
+              <div>
+                <h2>Tablero de regalos</h2>
+                <p>Comparte tus gustos e ideas; la familia podrá consultarlos.</p>
+              </div>
+            </div>
+            <form id="wishlistForm" class="stack-form wishlist-form" hidden>
+              <label class="field-label" for="tastesInput">Mis gustos (colores, actividades, estilos…)</label>
+              <textarea id="tastesInput" maxlength="1000" rows="3"></textarea>
+              <label class="field-label" for="wishlistInput">Ideas para regalar</label>
+              <textarea id="wishlistInput" maxlength="1500" rows="4"></textarea>
+              <button class="button button-primary" type="submit">Guardar mis ideas</button>
+              <p id="wishlistMessage" class="message" aria-live="polite"></p>
+            </form>
+            <p id="wishlistGuestMessage" class="body-copy"></p>
+            <div id="wishlistBoard" class="wishlist-board"></div>
+          </div>
+        </section>
+
+        <section id="adminView" class="view" hidden>
+          <div class="card">
+            <div class="section-heading">
+              <span class="step">★</span>
+              <div>
+                <h2>Administración</h2>
+                <p>Gestiona participantes, confirmaciones y sorteo.</p>
+              </div>
+            </div>
+            <p id="adminStatus" class="notice"></p>
+            <div class="admin-actions">
+              <button id="refreshAdminButton" class="button button-dark" type="button">
+                Actualizar estado
+              </button>
+              <button id="authorizeButton" class="button button-dark" type="button" hidden>
+                Autorizar el sorteo
+              </button>
+              <button id="createDrawButton" class="button button-primary" type="button" hidden>
+                Realizar sorteo
+              </button>
+            </div>
+            <h3>Integrantes y asistencia</h3>
+            <ul id="adminRoster" class="admin-list"></ul>
+            <h3>Solicitudes de vinculación</h3>
+            <ul id="registrationRequests" class="admin-list"></ul>
+            <h3 id="addParticipantTitle">Agregar integrante</h3>
+            <form id="addParticipantForm" class="add-form">
+              <input id="newName" name="name" maxlength="80" placeholder="Nombre" required />
+              <button class="button button-dark" type="submit">Agregar</button>
+            </form>
+            <p id="adminMessage" class="message" aria-live="polite"></p>
+          </div>
+        </section>
+      </section>
+
+      <p id="globalMessage" class="message global-message" aria-live="polite"></p>
+      <footer>Feliz Navidad <span aria-hidden="true">🎄</span></footer>
+    </main>
+    <div class="snow" aria-hidden="true"></div>
+    <script src="snow.js" defer></script>
+  </body>
+</html>
